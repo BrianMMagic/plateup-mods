@@ -107,15 +107,17 @@ namespace ThemeBonuses
     /// Clickable label added to the prep panel. It joins the game's own mouse system
     /// (Controllers.MouseUI), the same one the menu buttons use: MouseUI asks IntersectsPoint
     /// where the pointer is, and calls OnMouseUIDown on a click.
-    /// The label is a copy of the panel's own "Group Sizes" text, so it uses the game's font.
-    /// When expanded, the bonus list is moved down by the label's height to make room.
+    /// The label is a copy of the panel's own "Group Sizes" text, so it uses the game's font
+    /// (which has no square brackets, hence plain words). It sits in the gap just above the
+    /// first bonus card, measured from that card's real position on screen.
     /// </summary>
     internal class PanelButton : MonoBehaviour, IMouseUIElement
     {
-        private const string HideText = "[-] Hide bonuses";
-        private const string ShowText = "[+] Show bonuses";
-        private const float FontScale = 0.45f;
-        private const float Gap = 0.1f;
+        private const string HideText = "Hide bonuses";
+        private const string ShowText = "Show bonuses";
+        private const float FontScale = 0.4f;
+        private static readonly FieldInfo ModulesField = AccessTools.Field(typeof(DecorationBonusSetElement), "Modules");
+        private static readonly FieldInfo BackgroundField = AccessTools.Field(typeof(DecorationBonusElement), "Background");
 
         private TextMeshPro _label;
         private DecorationBonusSetElement _list;
@@ -186,23 +188,47 @@ namespace ThemeBonuses
             if (_label == null || _list == null) return;
             _label.text = PanelToggle.Minimised ? ShowText : HideText;
             _label.ForceMeshUpdate();
+            _list.transform.localPosition = _listPos;
 
-            float height = _label.textBounds.size.y * _label.transform.localScale.y;
-            _list.transform.localPosition = _listPos - new Vector3(0f, height + Gap, 0f);
-            if (_list.gameObject.activeSelf == PanelToggle.Minimised)
-                _list.gameObject.SetActive(!PanelToggle.Minimised);
+            // Cards only report a size while shown, so show the list briefly to measure it.
+            if (!_list.gameObject.activeSelf) _list.gameObject.SetActive(true);
+            if (TryFirstCard(out Bounds card))
+            {
+                float labelHeight = _label.GetComponent<Renderer>().bounds.size.y;
+                Vector3 p = _label.transform.position;
+                p.x = card.center.x;
+                p.y = card.max.y + labelHeight * 0.5f + card.size.y * 0.06f;
+                _label.transform.position = p;
+                _label.gameObject.GetComponent<Renderer>().enabled = true;
+            }
+            else
+            {
+                // No bonus cards at all (no theme, no decor): nothing to hide, so no label.
+                _label.gameObject.GetComponent<Renderer>().enabled = false;
+            }
+            if (PanelToggle.Minimised) _list.gameObject.SetActive(false);
 
             if (!_loggedBounds)
             {
                 _loggedBounds = true;
                 Bounds b = _label.GetComponent<Renderer>().bounds;
-                Debug.Log($"[{Mod.Name}] Hide/Show label added (world centre {b.center}, size {b.size}, layer {LayerMask.LayerToName(gameObject.layer)}, mouse camera {(MouseUI.Main != null && MouseUI.Main.UICamera != null ? MouseUI.Main.UICamera.name : "none")}).");
+                Debug.Log($"[{Mod.Name}] Hide/Show label placed (world centre {b.center}, size {b.size}, first card {(TryFirstCard(out Bounds c) ? c.ToString() : "none")}).");
             }
+        }
+
+        private bool TryFirstCard(out Bounds bounds)
+        {
+            bounds = default;
+            if (!(ModulesField?.GetValue(_list) is IList modules) || modules.Count == 0) return false;
+            if (!(modules[0] is DecorationBonusElement first) || first == null) return false;
+            Renderer background = BackgroundField?.GetValue(first) as Renderer;
+            bounds = background != null ? background.bounds : first.GetComponentInChildren<Renderer>().bounds;
+            return bounds.size.y > 0f;
         }
 
         public bool IntersectsPoint(Vector3 world_point)
         {
-            if (_label == null || !isActiveAndEnabled) return false;
+            if (_label == null || !isActiveAndEnabled || !_label.GetComponent<Renderer>().enabled) return false;
             Bounds b = _label.GetComponent<Renderer>().bounds;
             b.Expand(new Vector3(0.1f, 0.1f, 0f)); // a little easier to hit
             world_point.z = b.center.z;            // same as the game's own buttons: ignore depth

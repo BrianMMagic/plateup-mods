@@ -29,6 +29,8 @@
     <Reference Include="$(ManagedDir)\UnityEngine.dll" Private="false" />
     <Reference Include="$(ManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)\netstandard.dll" Private="false" />
+    <!-- Harmony comes from the PreferenceSystem (or Harmony) mod folder at runtime. -->
+    <Reference Include="$(GameDir)\Mods\PreferenceSystem\content\0Harmony.dll" Private="false" />
   </ItemGroup>
 
   <Target Name="CopyToMods" AfterTargets="Build">

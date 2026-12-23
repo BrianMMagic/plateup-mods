@@ -24,7 +24,8 @@ WHAT'S INCLUDED
                   Change direction in practice mode (interact) or at prep (ping).
 - Theme Bonuses:  the prep panel lists all 3 bonuses of your theme right away.
                   Click "Hide bonuses" or press F2 to hide/show the list.
-- Quick Practice: F3 at prep starts practice; F3 in practice ends it.
+- Quick Practice: F3 at prep starts practice; F3 in practice ends it. Any player can press it
+                  (both players need the mod).
 - Mod Manager:    Esc > Options > PreferenceSystem > Mod Manager, to turn mods on/off
                   (needs PreferenceSystem; changes apply after restarting the game).
 - Harmony folder: a library Restart Day and Theme Bonuses need. Keep it.
