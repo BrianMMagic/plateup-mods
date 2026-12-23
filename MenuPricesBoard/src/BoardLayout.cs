@@ -22,6 +22,7 @@ namespace MenuPrices.Live
         private static int _page;
         private static int _selectedId;
         private static bool _focusPrice;
+        private static bool _confirmResetAll;
 
         public static void Build(IBoardPage page)
         {
@@ -82,6 +83,7 @@ namespace MenuPrices.Live
             SelectElement priceSelect = page.AddSelect(price);
 
             AddRows(page, items);
+            AddResetButtons(page, selected);
             AddBackButton(page);
 
             // After picking a picture (or changing a price), keep the price selector focused so
@@ -256,6 +258,7 @@ namespace MenuPrices.Live
 
         private static void Select(IBoardPage page, int id)
         {
+            _confirmResetAll = false;
             _selectedId = id;
             _focusPrice = true;
             page.Reopen();
@@ -300,6 +303,39 @@ namespace MenuPrices.Live
             var list = new List<float> { 0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 4f, 5f, 7.5f, 10f };
             if (!list.Any(v => Mathf.Approximately(v, current))) list.Add(current);
             return list.OrderBy(v => v).ToArray();
+        }
+
+        private static void AddResetButtons(IBoardPage page, PriceApplier.MenuEntry selected)
+        {
+            page.New<SpacerElement>(true);
+            int id = selected.Item.ID;
+            if (Config.GetItemPrice(id) >= 0)
+            {
+                page.AddButton(Title($"Reset {Name(selected)} To Default"), () =>
+                {
+                    Config.SetItemPrice(id, -1);
+                    PriceMenu.SyncFromConfigSafe();
+                    _confirmResetAll = false;
+                    page.Reopen();
+                }, 0.75f, 0.1f);
+            }
+
+            // Two clicks, so one stray click can't wipe every price.
+            string label = _confirmResetAll ? "Click Again To Reset Every Price" : "Reset All Prices To Default";
+            page.AddButton(label, () =>
+            {
+                if (_confirmResetAll)
+                {
+                    Config.ResetAll();
+                    PriceMenu.SyncFromConfigSafe();
+                    _confirmResetAll = false;
+                }
+                else
+                {
+                    _confirmResetAll = true;
+                }
+                page.Reopen();
+            }, 0.75f, 0.1f);
         }
 
         private static void AddBackButton(IBoardPage page)
