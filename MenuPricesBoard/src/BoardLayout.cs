@@ -24,14 +24,39 @@ namespace MenuPrices.Live
         private static int _selectedId;
         private static bool _focusPrice;
         private static bool _confirmResetAll;
+        private static string _query = "";
 
         public static void Build(IBoardPage page)
         {
-            page.AddLabel(Title("Menu Prices Board"));
+            page.AddLabel(Title("Menu Prices"));
+
+            // Search: the game's text box; a search looks through every item.
+            bool searching = !string.IsNullOrEmpty(_query);
+            page.AddButton(searching ? $"Search: {_query}" : "Search Items", () =>
+            {
+                _confirmResetAll = false;
+                bool opened = page.RequestTextInput("Search Items", _query, 20, text =>
+                {
+                    if (text == null) return; // cancelled
+                    _query = text.Trim();
+                    _page = 0;
+                    _selectedId = 0;
+                });
+                if (!opened) Debug.LogWarning("[MenuPrices] Text box not available here.");
+            });
+            if (searching)
+            {
+                page.AddButton("Clear Search", () =>
+                {
+                    _query = "";
+                    _page = 0;
+                    page.Reopen();
+                });
+            }
 
             bool hasToday = PriceBoardMenu.TodaysMenu.Count > 0;
-            bool showAll = _showAll || !hasToday;
-            if (hasToday)
+            bool showAll = _showAll || !hasToday || searching;
+            if (hasToday && !searching)
             {
                 Option<bool> filter = new Option<bool>(new List<bool> { false, true }, showAll,
                     new List<string> { Title("Current Menu Only"), Title("All Items") });
@@ -58,7 +83,7 @@ namespace MenuPrices.Live
             List<PriceApplier.MenuEntry> items = Items(showAll);
             if (items.Count == 0)
             {
-                page.AddInfo(Title("No menu items found."));
+                page.AddInfo(Title(string.IsNullOrEmpty(_query) ? "No menu items found." : "No items match."));
                 AddBackButton(page);
                 return;
             }
@@ -345,6 +370,9 @@ namespace MenuPrices.Live
                 foreach (var entry in dish.Items)
                 {
                     if (!showAll && !PriceBoardMenu.TodaysMenu.Contains(entry.Item.ID)) continue;
+                    if (!string.IsNullOrEmpty(_query)
+                        && Name(entry).IndexOf(_query, StringComparison.OrdinalIgnoreCase) < 0
+                        && dish.Name.IndexOf(_query, StringComparison.OrdinalIgnoreCase) < 0) continue;
                     if (seen.Add(entry.Item.ID)) list.Add(entry);
                 }
             }

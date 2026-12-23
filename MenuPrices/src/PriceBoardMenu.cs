@@ -25,6 +25,12 @@ namespace MenuPrices
         string BackLabel { get; }
         void Back();
         void Reopen();
+
+        /// <summary>
+        /// Opens the game's text box (the one used for naming profiles). onDone gets the text,
+        /// or null if cancelled; the board reopens afterwards. Returns false if there's no text box here.
+        /// </summary>
+        bool RequestTextInput(string title, string current, int maxLength, Action<string> onDone);
     }
 
     /// <summary>
@@ -67,6 +73,20 @@ namespace MenuPrices
         public string BackLabel => Localisation["MENU_BACK_SETTINGS"];
         public void Back() => RequestPreviousMenu();
         public void Reopen() => RequestSubMenu(typeof(PriceBoardMenu), skip_stack: true);
+
+        public bool RequestTextInput(string title, string current, int maxLength, Action<string> onDone)
+        {
+            if (TextInputView.Main == null) return false;
+            // Same pattern the game uses for naming profiles: an empty holder menu while the box is open.
+            RequestSubMenu(typeof(TextEntryMainMenu), skip_stack: true);
+            TextInputView.RequestTextInput(title, current ?? "", maxLength, (result, text) =>
+            {
+                try { onDone?.Invoke(result == TextInputView.TextInputState.TextEntryComplete ? text : null); }
+                catch (Exception e) { Debug.LogWarning($"[MenuPrices] Search box: {e.Message}"); }
+                Reopen();
+            });
+            return true;
+        }
     }
 
     /// <summary>
