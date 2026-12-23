@@ -154,11 +154,22 @@ namespace ThemeBonuses
 
         public bool IntersectsPoint(Vector3 world_point)
         {
-            if (_card == null || !isActiveAndEnabled || _card.transform.parent == null) return false;
-            Vector3 p = _card.transform.parent.InverseTransformPoint(world_point);
-            Bounds b = _card.BoundingBox;
-            p.z = b.center.z;
-            return b.Contains(p);
+            if (_card == null || !isActiveAndEnabled) return false;
+            // Test against the card's drawn background, in its own space (ignoring depth):
+            // the card's anchor point sits above the drawn card, so its BoundingBox is offset.
+            MeshRenderer bg = _card.Background;
+            MeshFilter mesh = bg != null ? bg.GetComponent<MeshFilter>() : null;
+            if (mesh == null || mesh.sharedMesh == null)
+            {
+                if (_card.transform.parent == null) return false;
+                Vector3 q = _card.transform.parent.InverseTransformPoint(world_point);
+                Bounds bb = _card.BoundingBox;
+                q.z = bb.center.z;
+                return bb.Contains(q);
+            }
+            Vector3 p = bg.transform.InverseTransformPoint(world_point);
+            Bounds b = mesh.sharedMesh.bounds;
+            return p.x >= b.min.x && p.x <= b.max.x && p.y >= b.min.y && p.y <= b.max.y;
         }
 
         public void OnMouseUIDown() => PanelToggle.Toggle();
@@ -238,7 +249,7 @@ namespace ThemeBonuses
                     index++;
                     card.Set(PanelToggle.Minimised ? "Show Bonuses" : "Hide Bonuses", DecorationType.Null, 0, 1);
                     card.Label.color = Color.white;
-                    card.Requirements.text = $"<size=80%>Click Or Press {PanelToggle.KeyName}</size>";
+                    card.Requirements.text = PanelToggle.KeyName;
                     ToggleCard.Attach(card);
                 }
                 ClearAfterIndex.Invoke(__instance, new object[] { index });
