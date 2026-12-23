@@ -1,6 +1,9 @@
 # Installs or updates the mods from https://github.com/BrianMMagic/plateup-mods into PlateUp's Mods folder.
-# Run it with "Update PlateUp Mods.bat" (next to this file).
+# Source of the updater. tools\build-release.ps1 appends it to "Install or Update PlateUp Mods.bat", so
+# players get one file that also works when double-clicked straight from inside the zip.
 $ErrorActionPreference = 'Stop'
+# Folder of the .bat (it sets PUM_SELF), or of this script when run on its own.
+$ScriptDir = if ($env:PUM_SELF) { Split-Path $env:PUM_SELF } elseif ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
 $Repo = 'BrianMMagic/plateup-mods'
 $AppId = '1599600'
 
@@ -15,7 +18,7 @@ function Find-PlateUp {
         $vdf = Join-Path $steam 'steamapps\libraryfolders.vdf'
         if (Test-Path $vdf) {
             foreach ($m in [regex]::Matches((Get-Content $vdf -Raw), '"path"\s+"([^"]+)"')) {
-                $libraries.Add($m.Groups[1].Value -replace '\\\\', '\')
+                $libraries.Add(($m.Groups[1].Value -replace '\\\\', '\'))
             }
         }
     }
@@ -49,7 +52,7 @@ try {
     $asset = $release.assets | Where-Object { $_.name -like 'PlateUp-Mods-*.zip' } | Select-Object -First 1
     if (-not $asset) { throw "The latest release ($($release.tag_name)) has no PlateUp-Mods zip." }
 
-    $versionFile = Join-Path $PSScriptRoot 'installed-version.txt'
+    $versionFile = Join-Path $ScriptDir 'installed-version.txt'
     $installed = if (Test-Path $versionFile) { (Get-Content $versionFile -Raw).Trim() } else { '' }
     if ($installed -eq $release.tag_name -and (Test-Path (Join-Path $game 'Mods\MenuPrices'))) {
         Say "Already up to date ($installed)." 'Green'
@@ -78,11 +81,7 @@ try {
             }
             Copy-Item $file.FullName $target -Force
         }
-        foreach ($name in 'update-mods.ps1', 'Update PlateUp Mods.bat', 'README.txt') {
-            $new = Join-Path $temp "x\$name"
-            if ((Test-Path $new) -and $PSScriptRoot) { Copy-Item $new (Join-Path $PSScriptRoot $name) -Force -ErrorAction SilentlyContinue }
-        }
-        Set-Content $versionFile $release.tag_name
+        Set-Content $versionFile $release.tag_name -ErrorAction SilentlyContinue
         Say "Installed $($release.tag_name) into $mods" 'Green'
         Say 'Start PlateUp to use them.'
     }

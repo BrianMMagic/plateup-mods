@@ -1,7 +1,7 @@
 <#
 Builds every mod and packs dist\PlateUp-Mods-v<Version>.zip:
   Mods\<each mod>\<mod>.dll, Mods\Harmony\ (HarmonyX + MonoMod + Mono.Cecil, needed by Restart Day
-  and Theme Bonuses), plus README.txt and the "Update PlateUp Mods.bat" updater at the top.
+  and Theme Bonuses), plus README.txt and the "Install or Update PlateUp Mods.bat" updater at the top.
 With -Publish it also creates GitHub release v<Version> with that zip (needs the gh CLI, logged in).
 
   .\tools\build-release.ps1 -Version 1.0.1
@@ -51,7 +51,11 @@ New-Item -ItemType Directory -Force -Path "$stage\Mods\Harmony" | Out-Null
 foreach ($f in $harmonyFiles) { Copy-Item (Join-Path $gameMods "PreferenceSystem\content\$f") "$stage\Mods\Harmony\" }
 Copy-Item "$PSScriptRoot\package\licenses\LICENSE-HarmonyX.txt", "$PSScriptRoot\package\licenses\LICENSE-MonoMod.txt" "$stage\Mods\Harmony\"
 
-Copy-Item "$PSScriptRoot\package\README.txt", "$PSScriptRoot\package\update-mods.ps1", "$PSScriptRoot\package\Update PlateUp Mods.bat" $stage
+Copy-Item "$PSScriptRoot\package\README.txt" $stage
+# One self-contained updater: launcher lines + the PowerShell script, CRLF line endings for cmd.
+$bat = (Get-Content "$PSScriptRoot\package\bat-header.cmd" -Raw) + (Get-Content "$PSScriptRoot\package\update-mods.ps1" -Raw)
+$bat = ($bat -replace "`r`n", "`n") -replace "`n", "`r`n"
+[IO.File]::WriteAllText((Join-Path $stage 'Install or Update PlateUp Mods.bat'), $bat, (New-Object Text.UTF8Encoding $false))
 
 $zip = Join-Path $root "dist\$name.zip"
 if (Test-Path $zip) { Remove-Item $zip }
@@ -60,7 +64,7 @@ Write-Host "Packed $zip" -ForegroundColor Green
 
 # 3. Publish.
 if ($Publish) {
-    if (-not $Notes) { $Notes = "PlateUp mods v$Version. Download $name.zip, extract it, close PlateUp and double-click 'Update PlateUp Mods.bat'." }
+    if (-not $Notes) { $Notes = "PlateUp mods v$Version. Download $name.zip, extract it, close PlateUp and double-click 'Install or Update PlateUp Mods.bat'." }
     gh release create "v$Version" $zip --repo BrianMMagic/plateup-mods --title "v$Version" --notes $Notes
     if ($LASTEXITCODE -ne 0) { throw 'gh release create failed.' }
     Write-Host "Published v$Version" -ForegroundColor Green

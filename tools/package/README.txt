@@ -3,7 +3,7 @@ PlateUp mods (https://github.com/BrianMMagic/plateup-mods)
 
 INSTALL OR UPDATE
 1. Close PlateUp.
-2. Double-click "Update PlateUp Mods.bat" (in this folder).
+2. Double-click "Install or Update PlateUp Mods.bat" (in this folder).
    It finds your PlateUp folder, downloads the newest version and installs it.
    Run it again any time to update. Mods you turned off in Mod Manager stay off.
 3. Optional, for the in-game menus: subscribe to "PreferenceSystem" on the Steam Workshop

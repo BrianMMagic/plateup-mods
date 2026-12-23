@@ -15,7 +15,7 @@ Small quality-of-life mods for [PlateUp!](https://store.steampowered.com/app/159
 
 1. Download the newest `PlateUp-Mods-vX.Y.Z.zip` from [Releases](../../releases/latest) and extract it anywhere (for example your Desktop).
 2. Close PlateUp.
-3. Double-click **`Update PlateUp Mods.bat`**. It finds your PlateUp folder, downloads the newest release and installs it into `PlateUp\Mods`.
+3. Double-click **`Install or Update PlateUp Mods.bat`**. It finds your PlateUp folder, downloads the newest release and installs it into `PlateUp\Mods`.
 4. Start PlateUp.
 
 To update later, close PlateUp and double-click the same `.bat` again. Mods you turned off in Mod Manager stay off.
