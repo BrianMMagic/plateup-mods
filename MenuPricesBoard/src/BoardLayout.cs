@@ -90,8 +90,14 @@ namespace MenuPrices.Live
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null)
             {
-                if (keyboard.escapeKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame
-                    || keyboard.numpadEnterKey.wasPressedThisFrame)
+                if (keyboard.escapeKey.wasPressedThisFrame)
+                {
+                    _typing = false;
+                    _query = "";
+                    _page = 0;
+                    _dirty = true;
+                }
+                else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
                 {
                     _typing = false;
                     _dirty = true;
@@ -123,6 +129,7 @@ namespace MenuPrices.Live
             _typingPage = page;
             bool searching = !string.IsNullOrEmpty(_query);
             string searchText = _typing ? $"Search: {_query}_" : searching ? $"Search: {_query}" : "Search Items";
+            // Typing: Enter keeps the search, Esc clears it.
             _searchButton = page.AddButton(searchText, () =>
             {
                 _confirmResetAll = false;
@@ -130,17 +137,7 @@ namespace MenuPrices.Live
                 page.Reopen();
             });
             _typingList = page.List;
-            if (_typing)
-                page.AddInfo("Type To Search. Enter Or Esc When Done.");
-            else if (searching)
-            {
-                page.AddButton("Clear Search", () =>
-                {
-                    _query = "";
-                    _page = 0;
-                    page.Reopen();
-                });
-            }
+            // Nothing else appears or disappears here, so the board doesn't jump when typing starts.
 
             bool hasToday = PriceBoardMenu.TodaysMenu.Count > 0;
             bool showAll = _showAll || !hasToday || searching;
