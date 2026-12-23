@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Kitchen;
 using Kitchen.Modules;
+using KitchenData;
 using UnityEngine;
 
 namespace MenuPrices.Live
@@ -264,17 +265,75 @@ namespace MenuPrices.Live
             page.Reopen();
         }
 
+        private static readonly Dictionary<int, Texture2D> Pictures = new Dictionary<int, Texture2D>();
+        private static GameObject _itemViewPrefab;
+
+        /// <summary>
+        /// Picture of the item as served. Many items share one model (every plated fish uses
+        /// "Fish - Plated") and the game fills in the parts at play time, so render it the way the
+        /// game's own order icons do: the generic item view, given the item and its parts.
+        /// Falls back to a plain picture of the model.
+        /// </summary>
         private static Texture2D Picture(PriceApplier.MenuEntry entry)
         {
+            Item item = entry.Item;
+            if (Pictures.TryGetValue(item.ID, out Texture2D cached) && cached != null) return cached;
+
+            Texture2D picture = null;
             try
             {
-                return entry.Item.Prefab != null ? PrefabSnapshot.GetItemSnapshot(entry.Item.Prefab) : null;
+                GameObject view = ItemViewPrefab();
+                if (view != null)
+                {
+                    var data = new ItemView.ViewData { ItemID = item.ID, Components = Parts(item) };
+                    picture = PrefabSnapshot.GetFoodSnapshot(view, data);
+                }
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[MenuPrices] No picture for {entry.Item.name}: {e.Message}");
-                return null;
+                Debug.LogWarning($"[MenuPrices] Full picture failed for {item.name}: {e.Message}");
             }
+
+            if (picture == null)
+            {
+                try { picture = item.Prefab != null ? PrefabSnapshot.GetItemSnapshot(item.Prefab) : null; }
+                catch (Exception e) { Debug.LogWarning($"[MenuPrices] No picture for {item.name}: {e.Message}"); }
+            }
+
+            Pictures[item.ID] = picture;
+            return picture;
+        }
+
+        private static GameObject ItemViewPrefab()
+        {
+            if (_itemViewPrefab != null) return _itemViewPrefab;
+            foreach (AssetDirectory dir in Resources.FindObjectsOfTypeAll<AssetDirectory>())
+            {
+                if (dir.ViewPrefabs != null && dir.ViewPrefabs.TryGetValue(ViewType.Item, out GameObject prefab) && prefab != null)
+                {
+                    _itemViewPrefab = prefab;
+                    break;
+                }
+            }
+            if (_itemViewPrefab == null) Debug.LogWarning("[MenuPrices] Item view prefab not found; using plain pictures.");
+            return _itemViewPrefab;
+        }
+
+        /// <summary>The parts a finished item is made of: the first required items of each set.</summary>
+        private static ItemList Parts(Item item)
+        {
+            var parts = new List<int>();
+            if (item is ItemGroup group && group.DerivedSets != null)
+            {
+                foreach (ItemGroup.ItemSet set in group.DerivedSets)
+                {
+                    if (set.Items == null || set.OrderingOnly) continue;
+                    int count = Math.Max(set.Min, set.IsMandatory ? 1 : 0);
+                    for (int k = 0; k < count && k < set.Items.Count; k++)
+                        if (set.Items[k] != null) parts.Add(set.Items[k].ID);
+                }
+            }
+            return new ItemList(parts);
         }
 
         private static List<PriceApplier.MenuEntry> Items(bool showAll)

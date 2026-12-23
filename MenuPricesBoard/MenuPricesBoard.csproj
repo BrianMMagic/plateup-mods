@@ -32,6 +32,7 @@
     <Reference Include="$(ManagedDir)\Kitchen.GameData.dll" Private="false" />
     <Reference Include="$(ManagedDir)\KitchenMode.dll" Private="false" />
     <Reference Include="$(ManagedDir)\Unity.Entities.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Unity.Collections.dll" Private="false" />
     <Reference Include="$(ManagedDir)\UnityEngine.dll" Private="false" />
     <Reference Include="$(ManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)\Sirenix.Serialization.dll" Private="false" />
