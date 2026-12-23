@@ -26,25 +26,113 @@ namespace MenuPrices.Live
         private static bool _confirmResetAll;
         private static string _query = "";
 
+        // Inline search typing state (see InstallSearch).
+        private static bool _typing;
+        private static bool _dirty;
+        private static IBoardPage _typingPage;
+        private static ModuleSet _typingList;
+        private static ButtonElement _searchButton;
+        private static bool _installed;
+        private const string HarmonyId = "brian.menuprices.board.search";
+        private const string HandlerKey = "MenuPrices.Board.TextHandler";
+
+        /// <summary>
+        /// While typing, the board takes the keyboard: the menu hands every key to its list first
+        /// (ModuleSet.HandleInteraction) and stops if that returns true, so a prefix that claims
+        /// the input keeps letters from moving the selection or closing the menu. Letters come
+        /// from the Input System's text event. Done once per loaded layout build; a new build
+        /// removes the previous build's patch and handler first.
+        /// </summary>
+        private static void InstallSearch()
+        {
+            if (_installed) return;
+            _installed = true;
+            try
+            {
+                var harmony = new HarmonyLib.Harmony(HarmonyId);
+                HarmonyLib.Harmony.UnpatchID(HarmonyId); // the previous layout build's patch
+                harmony.Patch(HarmonyLib.AccessTools.Method(typeof(ModuleSet), "HandleInteraction"),
+                    prefix: new HarmonyLib.HarmonyMethod(typeof(BoardLayout).GetMethod(nameof(HandleInteractionPrefix),
+                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)));
+
+                var keyboard = UnityEngine.InputSystem.Keyboard.current;
+                if (keyboard != null)
+                {
+                    if (AppDomain.CurrentDomain.GetData(HandlerKey) is Action<char> old) keyboard.onTextInput -= old;
+                    Action<char> handler = OnChar;
+                    keyboard.onTextInput += handler;
+                    AppDomain.CurrentDomain.SetData(HandlerKey, handler);
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[MenuPrices] Inline search unavailable: {e.Message}");
+            }
+        }
+
+        private static void OnChar(char c)
+        {
+            if (!_typing) return;
+            if (!(char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '\'')) return;
+            if (_query.Length >= 20) return;
+            _query += c;
+            _page = 0;
+            _selectedId = 0;
+            _dirty = true;
+        }
+
+        private static bool HandleInteractionPrefix(ModuleSet __instance, ref bool __result)
+        {
+            if (!_typing) return true;
+            if (_searchButton == null) { _typing = false; return true; } // board closed
+            if (!ReferenceEquals(__instance, _typingList)) return true;
+
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null)
+            {
+                if (keyboard.escapeKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame
+                    || keyboard.numpadEnterKey.wasPressedThisFrame)
+                {
+                    _typing = false;
+                    _dirty = true;
+                }
+                else if (keyboard.backspaceKey.wasPressedThisFrame && _query.Length > 0)
+                {
+                    _query = _query.Substring(0, _query.Length - 1);
+                    _page = 0;
+                    _selectedId = 0;
+                    _dirty = true;
+                }
+            }
+
+            if (_dirty)
+            {
+                _dirty = false;
+                _typingPage?.Reopen();
+            }
+            __result = true; // keys are ours while typing
+            return false;
+        }
+
         public static void Build(IBoardPage page)
         {
             page.AddLabel(Title("Menu Prices"));
 
-            // Search: the game's text box; a search looks through every item.
+            // Search, typed straight into the board: click Search Items, then type.
+            InstallSearch();
+            _typingPage = page;
             bool searching = !string.IsNullOrEmpty(_query);
-            page.AddButton(searching ? $"Search: {_query}" : "Search Items", () =>
+            string searchText = _typing ? $"Search: {_query}_" : searching ? $"Search: {_query}" : "Search Items";
+            _searchButton = page.AddButton(searchText, () =>
             {
                 _confirmResetAll = false;
-                bool opened = page.RequestTextInput("Search Items", _query, 20, text =>
-                {
-                    if (text == null) return; // cancelled
-                    _query = text.Trim();
-                    _page = 0;
-                    _selectedId = 0;
-                });
-                if (!opened) Debug.LogWarning("[MenuPrices] Text box not available here.");
+                _typing = !_typing;
+                page.Reopen();
             });
-            if (searching)
+            _typingList = page.List;
+            if (_typing)
+                page.AddInfo("Type To Search. Enter Or Esc When Done.");
+            else if (searching)
             {
                 page.AddButton("Clear Search", () =>
                 {
@@ -285,6 +373,7 @@ namespace MenuPrices.Live
         private static void Select(IBoardPage page, int id)
         {
             _confirmResetAll = false;
+            _typing = false;
             _selectedId = id;
             _focusPrice = true;
             page.Reopen();
