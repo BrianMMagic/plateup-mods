@@ -311,17 +311,17 @@ namespace MenuPrices.Live
             int id = selected.Item.ID;
             if (Config.GetItemPrice(id) >= 0)
             {
-                page.AddButton(Title($"Reset {Name(selected)} To Default"), () =>
+                page.AddButton("Reset This Item", () =>
                 {
                     Config.SetItemPrice(id, -1);
                     PriceMenu.SyncFromConfigSafe();
                     _confirmResetAll = false;
                     page.Reopen();
-                }, 0.75f, 0.1f);
+                });
             }
 
             // Two clicks, so one stray click can't wipe every price.
-            string label = _confirmResetAll ? "Click Again To Reset Every Price" : "Reset All Prices To Default";
+            string label = _confirmResetAll ? "Click Again To Reset" : "Reset All Prices";
             page.AddButton(label, () =>
             {
                 if (_confirmResetAll)
@@ -335,7 +335,7 @@ namespace MenuPrices.Live
                     _confirmResetAll = true;
                 }
                 page.Reopen();
-            }, 0.75f, 0.1f);
+            });
         }
 
         private static void AddBackButton(IBoardPage page)
