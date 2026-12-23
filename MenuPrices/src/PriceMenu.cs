@@ -147,7 +147,7 @@ namespace MenuPrices
             Events.PreferenceMenu_PauseMenu_CreateSubmenusEvent += addPages;
         }
 
-        internal static void SyncFromConfigSafe() => SafeSyncFromConfig();
+        public static void SyncFromConfigSafe() => SafeSyncFromConfig();
 
         /// <summary>Make the menu show what prices.txt says (file wins over menu's own saved values).</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -171,7 +171,7 @@ namespace MenuPrices
             return list.OrderBy(v => v).ToArray();
         }
 
-        internal static int[] PriceValues(int current)
+        public static int[] PriceValues(int current)
         {
             var list = new List<int> { Default };
             for (int i = 0; i <= 30; i++) list.Add(i);
@@ -181,7 +181,7 @@ namespace MenuPrices
             return list.OrderBy(v => v).ToArray();
         }
 
-        internal static string Clean(string raw) =>
+        public static string Clean(string raw) =>
             string.IsNullOrEmpty(raw) ? "Item" : raw.Replace("_", " ").Trim();
     }
 }

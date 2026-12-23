@@ -7,7 +7,8 @@
   -->
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
-    <AssemblyName>MenuPrices.BoardLayout</AssemblyName>
+    <!-- Unique name every build: the runtime hands back an already-loaded assembly with the same name. -->
+    <AssemblyName>MenuPrices.BoardLayout.$([System.DateTime]::Now.ToString("yyyyMMddHHmmss"))</AssemblyName>
     <RootNamespace>MenuPrices.Live</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>

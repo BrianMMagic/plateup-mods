@@ -3,8 +3,6 @@ using KitchenData;
 using KitchenMods;
 using UnityEngine;
 
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("MenuPrices.BoardLayout")]
-
 namespace MenuPrices
 {
     public class Mod : IModInitializer
