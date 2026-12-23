@@ -21,6 +21,7 @@ namespace MenuPrices.Live
         private static bool _showAll;
         private static int _page;
         private static int _selectedId;
+        private static bool _focusPrice;
 
         public static void Build(IBoardPage page)
         {
@@ -75,12 +76,22 @@ namespace MenuPrices.Live
             {
                 Config.SetItemPrice(selectedId, value);
                 PriceMenu.SyncFromConfigSafe();
+                _focusPrice = true;
                 page.Reopen();
             };
-            page.AddSelect(price);
+            SelectElement priceSelect = page.AddSelect(price);
 
             AddRows(page, items);
             AddBackButton(page);
+
+            // After picking a picture (or changing a price), keep the price selector focused so
+            // left/right (or its arrows) change the price straight away.
+            if (_focusPrice)
+            {
+                _focusPrice = false;
+                try { page.List.Select(priceSelect); }
+                catch (Exception e) { Debug.LogWarning($"[MenuPrices] Couldn't focus price: {e.Message}"); }
+            }
         }
 
         private static void AddRows(IBoardPage page, List<PriceApplier.MenuEntry> items)
@@ -138,10 +149,10 @@ namespace MenuPrices.Live
                 tile.OnActivate += () => Select(page, id);
 
                 LabelElement label = page.New<LabelElement>(true);
-                label.SetSize(tileW + colGap, labelH);
                 string colour = id == _selectedId ? "#FFD700" : "#FFFFFF";
-                label.SetLabel($"<size=150%><sprite name=\"coin\" color=#FF9800><color={colour}>{Effective(entry, Config.GetItemPrice(id))}</color></size>");
+                label.SetLabel($"<sprite name=\"coin\" color=#FF9800> <color={colour}>{Effective(entry, Config.GetItemPrice(id))}</color>");
                 Place(list, label, new Vector2(x, y - tileH / 2f - labelH / 2f));
+                CentreText(label, list, new Vector2(x, y - tileH / 2f - labelH / 2f));
             }
             Debug.Log($"[MenuPrices] Board grid: tile {tileW:0.00}x{tileH:0.00}, menu width {width:0.00}.");
         }
@@ -157,9 +168,33 @@ namespace MenuPrices.Live
             }
         }
 
+        /// <summary>
+        /// The game's label is left-aligned, wraps and sizes text to the full menu width. Make this
+        /// one one line, centred under its picture, and bigger.
+        /// </summary>
+        private static void CentreText(LabelElement label, ModuleList list, Vector2 target)
+        {
+            TMPro.TMP_Text text = label.GetComponentInChildren<TMPro.TMP_Text>(true);
+            if (text == null) return;
+            text.enableWordWrapping = false;
+            text.overflowMode = TMPro.TextOverflowModes.Overflow;
+            text.enableAutoSizing = false;
+            text.fontSize *= 1.6f;
+            text.alignment = TMPro.TextAlignmentOptions.Center;
+            text.ForceMeshUpdate();
+
+            // Shift the label so the drawn text's centre sits on the target point.
+            Bounds b = text.textBounds;
+            Vector3 world = text.transform.TransformPoint(b.center);
+            Vector3 local = label.transform.parent != null ? label.transform.parent.InverseTransformPoint(world) : world;
+            Vector2 offset = new Vector2(target.x - local.x, target.y - local.y);
+            Place(list, label, label.Position + offset);
+        }
+
         private static void Select(IBoardPage page, int id)
         {
             _selectedId = id;
+            _focusPrice = true;
             page.Reopen();
         }
 
