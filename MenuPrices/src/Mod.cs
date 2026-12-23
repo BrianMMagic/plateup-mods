@@ -9,7 +9,7 @@ namespace MenuPrices
     {
         public const string Guid = "brian.menuprices";
         public const string Name = "Menu Prices";
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
 
         public void PostActivate(KitchenMods.Mod mod)
         {

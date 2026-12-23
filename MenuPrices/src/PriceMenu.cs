@@ -124,12 +124,15 @@ namespace MenuPrices
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void RegisterSearchPage()
         {
+            PreferenceSystemMenu<MenuAction>.RegisterMenu("Menu Prices Board", typeof(PriceBoardMenu), typeof(MenuAction));
             PreferenceSystemMenu<MenuAction>.RegisterMenu("Search Menu Prices", typeof(PriceSearchMenu), typeof(MenuAction));
 
             EventHandler<PreferenceMenu_CreateSubmenusArgs<MenuAction>> addPages = (s, args) =>
             {
                 try
                 {
+                    if (!args.Menus.ContainsKey(typeof(PriceBoardMenu)))
+                        args.Menus.Add(typeof(PriceBoardMenu), new PriceBoardMenu(args.Container, args.Module_list));
                     if (!args.Menus.ContainsKey(typeof(PriceSearchMenu)))
                         args.Menus.Add(typeof(PriceSearchMenu), new PriceSearchMenu(args.Container, args.Module_list));
                     if (!args.Menus.ContainsKey(typeof(TextEntryMainMenu)))
