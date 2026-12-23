@@ -28,6 +28,10 @@ foreach ($mod in $ownMods) {
     & $dotnet build (Join-Path $root "$mod\$mod.csproj") -c Release -nologo -v q
     if ($LASTEXITCODE -ne 0) { throw "$mod failed to build." }
 }
+# Menu Prices Board layout (live-reloadable, installed as Mods\MenuPrices\BoardLayout.live).
+Write-Host 'Building MenuPricesBoard...' -ForegroundColor Cyan
+& $dotnet build (Join-Path $root 'MenuPricesBoard\MenuPricesBoard.csproj') -c Release -nologo -v q
+if ($LASTEXITCODE -ne 0) { throw 'MenuPricesBoard failed to build.' }
 $restartSrc = Join-Path $root 'RestartDay-src'
 if (Test-Path $restartSrc) {
     Write-Host 'Building RestartDay...' -ForegroundColor Cyan
@@ -45,6 +49,7 @@ foreach ($mod in $ownMods + 'RestartDay') {
     New-Item -ItemType Directory -Force -Path "$stage\Mods\$mod" | Out-Null
     Copy-Item $dll "$stage\Mods\$mod\"
 }
+Copy-Item (Join-Path $gameMods 'MenuPrices\BoardLayout.live') "$stage\Mods\MenuPrices\"
 Copy-Item "$PSScriptRoot\package\licenses\LICENSE-RestartDay.txt" "$stage\Mods\RestartDay\LICENSE.txt"
 
 New-Item -ItemType Directory -Force -Path "$stage\Mods\Harmony" | Out-Null
