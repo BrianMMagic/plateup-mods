@@ -25,14 +25,14 @@ namespace MenuPrices.Live
 
         public static void Build(IBoardPage page)
         {
-            page.AddLabel("Menu Prices Board");
+            page.AddLabel(Title("Menu Prices Board"));
 
             bool hasToday = PriceBoardMenu.TodaysMenu.Count > 0;
             bool showAll = _showAll || !hasToday;
             if (hasToday)
             {
                 Option<bool> filter = new Option<bool>(new List<bool> { false, true }, showAll,
-                    new List<string> { "Showing: today's menu", "Showing: all items" });
+                    new List<string> { Title("Current Menu Only"), Title("All Items") });
                 filter.OnChanged += (_, value) =>
                 {
                     _showAll = value;
@@ -44,7 +44,7 @@ namespace MenuPrices.Live
 
             float[] multValues = MultiplierValues(Config.Multiplier);
             Option<float> mult = new Option<float>(multValues.ToList(), Config.Multiplier,
-                multValues.Select(v => "All prices: " + v.ToString("0.##", CultureInfo.InvariantCulture) + "x").ToList());
+                multValues.Select(v => Title("All Prices: " + v.ToString("0.##", CultureInfo.InvariantCulture) + "x")).ToList());
             mult.OnChanged += (_, value) =>
             {
                 Config.SetMultiplier(value);
@@ -56,7 +56,7 @@ namespace MenuPrices.Live
             List<PriceApplier.MenuEntry> items = Items(showAll);
             if (items.Count == 0)
             {
-                page.AddInfo("No menu items found.");
+                page.AddInfo(Title("No menu items found."));
                 AddBackButton(page);
                 return;
             }
@@ -66,12 +66,12 @@ namespace MenuPrices.Live
             PriceApplier.MenuEntry selected = items.First(e => e.Item.ID == _selectedId);
 
             page.New<SpacerElement>(true);
-            page.AddLabel($"{Name(selected)}  (normal {selected.OriginalReward})");
+            page.AddLabel(Title($"{Name(selected)}  (normal {selected.OriginalReward})"));
             int current = Config.GetItemPrice(selected.Item.ID);
             int[] values = PriceMenu.PriceValues(current);
             int selectedId = selected.Item.ID;
             Option<int> price = new Option<int>(values.ToList(), current,
-                values.Select(v => v < 0 ? $"Default ({Effective(selected, -1)} coins)" : $"{v} coins").ToList());
+                values.Select(v => Title(v < 0 ? $"Default ({Effective(selected, -1)} coins)" : $"{v} coins")).ToList());
             price.OnChanged += (_, value) =>
             {
                 Config.SetItemPrice(selectedId, value);
@@ -113,7 +113,7 @@ namespace MenuPrices.Live
             {
                 List<int> pages = Enumerable.Range(0, pageCount).ToList();
                 Option<int> pageOption = new Option<int>(pages, _page,
-                    pages.Select(p => $"Page {p + 1} of {pageCount} ({items.Count} items)").ToList());
+                    pages.Select(p => Title($"Page {p + 1} of {pageCount} ({items.Count} items)")).ToList());
                 pageOption.OnChanged += (_, value) =>
                 {
                     _page = value;
@@ -131,6 +131,7 @@ namespace MenuPrices.Live
             List<PriceApplier.MenuEntry> pageItems = items.Skip(_page * PerPage).Take(PerPage).ToList();
             float colGap = tileW * 0.35f;
             float labelH = tileH * 0.45f;
+            float coinGap = tileH * 0.15f; // space between picture and its coin
             float top = list.BoundingBox.min.y - gap - tileH / 2f;
             for (int i = 0; i < pageItems.Count; i++)
             {
@@ -140,21 +141,23 @@ namespace MenuPrices.Live
                 int col = i % Columns;
                 int inRow = Mathf.Min(Columns, pageItems.Count - row * Columns);
                 float x = (col - (inRow - 1) / 2f) * (tileW + colGap);
-                float y = top - row * (tileH + labelH + gap);
+                float y = top - row * (tileH + coinGap + labelH + gap);
 
                 GridMenuElement tile = page.New<GridMenuElement>(true);
                 Place(list, tile, new Vector2(x, y));
                 Texture2D picture = Picture(entry);
                 if (picture != null) tile.Set(picture);
                 tile.OnActivate += () => Select(page, id);
+                if (id == _selectedId) Outline(tile, tileW, tileH);
 
                 LabelElement label = page.New<LabelElement>(true);
                 // Size box = picture width, so the menu's panel isn't stretched by the label.
                 label.SetSize(tileW + colGap, labelH);
                 string colour = id == _selectedId ? "#FFD700" : "#FFFFFF";
                 label.SetLabel($"<sprite name=\"coin\" color=#FF9800> <color={colour}>{Effective(entry, Config.GetItemPrice(id))}</color>");
-                Place(list, label, new Vector2(x, y - tileH / 2f - labelH / 2f));
-                CentreText(label, list, new Vector2(x, y - tileH / 2f - labelH / 2f));
+                Vector2 labelAt = new Vector2(x, y - tileH / 2f - coinGap - labelH / 2f);
+                Place(list, label, labelAt);
+                CentreText(label, list, labelAt);
             }
             Debug.Log($"[MenuPrices] Board grid: tile {tileW:0.00}x{tileH:0.00}, menu width {width:0.00}.");
         }
@@ -191,6 +194,64 @@ namespace MenuPrices.Live
             Vector3 local = label.transform.parent != null ? label.transform.parent.InverseTransformPoint(world) : world;
             Vector2 offset = new Vector2(target.x - local.x, target.y - local.y);
             Place(list, label, label.Position + offset);
+        }
+
+        /// <summary>Gold rounded outline around the picked picture.</summary>
+        private static void Outline(GridMenuElement tile, float tileW, float tileH)
+        {
+            try
+            {
+                GameObject go = new GameObject("MenuPrices Outline");
+                go.transform.SetParent(tile.transform, false);
+                go.transform.localPosition = new Vector3(0f, 0f, -0.01f);
+                Shapes.Rectangle rect = go.AddComponent<Shapes.Rectangle>();
+                rect.Type = Shapes.Rectangle.RectangleType.RoundedHollow;
+                rect.Width = tileW * 1.12f;
+                rect.Height = tileH * 1.12f;
+                rect.CornerRadius = tileW * 0.12f;
+                rect.Thickness = tileW * 0.05f;
+                rect.Color = new Color(1f, 0.84f, 0f);
+
+                // Draw in the same layer/order as the tile's own shapes so it shows on the menu.
+                Shapes.ShapeRenderer own = tile.GetComponentInChildren<Shapes.ShapeRenderer>(true);
+                if (own != null)
+                {
+                    go.layer = own.gameObject.layer;
+                    rect.SortingLayerID = own.SortingLayerID;
+                    rect.SortingOrder = own.SortingOrder + 5;
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[MenuPrices] Couldn't draw outline: {e.Message}");
+            }
+        }
+
+        /// <summary>Capital first letter on every word (text inside rich-text tags is left alone).</summary>
+        private static string Title(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            char[] c = text.ToCharArray();
+            bool start = true, inTag = false;
+            for (int i = 0; i < c.Length; i++)
+            {
+                if (c[i] == '<') inTag = true;
+                if (inTag) { if (c[i] == '>') inTag = false; continue; }
+                if (char.IsLetter(c[i]))
+                {
+                    if (start) c[i] = char.ToUpperInvariant(c[i]);
+                    start = false;
+                }
+                else if (char.IsWhiteSpace(c[i]) || c[i] == '(' || c[i] == '-' || c[i] == '/')
+                {
+                    start = true;
+                }
+                else
+                {
+                    start = false; // e.g. "1x" and "today's" stay as they are
+                }
+            }
+            return new string(c);
         }
 
         private static void Select(IBoardPage page, int id)
