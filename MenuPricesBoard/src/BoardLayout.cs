@@ -149,6 +149,8 @@ namespace MenuPrices.Live
                 tile.OnActivate += () => Select(page, id);
 
                 LabelElement label = page.New<LabelElement>(true);
+                // Size box = picture width, so the menu's panel isn't stretched by the label.
+                label.SetSize(tileW + colGap, labelH);
                 string colour = id == _selectedId ? "#FFD700" : "#FFFFFF";
                 label.SetLabel($"<sprite name=\"coin\" color=#FF9800> <color={colour}>{Effective(entry, Config.GetItemPrice(id))}</color>");
                 Place(list, label, new Vector2(x, y - tileH / 2f - labelH / 2f));
