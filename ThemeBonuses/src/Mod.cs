@@ -169,7 +169,11 @@ namespace ThemeBonuses
             }
             Vector3 p = bg.transform.InverseTransformPoint(world_point);
             Bounds b = mesh.sharedMesh.bounds;
-            return p.x >= b.min.x && p.x <= b.max.x && p.y >= b.min.y && p.y <= b.max.y;
+            bool inX = p.x >= b.min.x && p.x <= b.max.x;
+            // A flat mesh lies in X/Y (quad) or X/Z (plane): use whichever second axis it spans.
+            return b.size.y >= b.size.z
+                ? inX && p.y >= b.min.y && p.y <= b.max.y
+                : inX && p.z >= b.min.z && p.z <= b.max.z;
         }
 
         public void OnMouseUIDown() => PanelToggle.Toggle();
