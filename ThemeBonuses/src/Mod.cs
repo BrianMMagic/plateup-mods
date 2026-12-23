@@ -117,7 +117,6 @@ namespace ThemeBonuses
         private const string ShowText = "Show bonuses";
         private const float FontScale = 0.4f;
         private static readonly FieldInfo ModulesField = AccessTools.Field(typeof(DecorationBonusSetElement), "Modules");
-        private static readonly FieldInfo BackgroundField = AccessTools.Field(typeof(DecorationBonusElement), "Background");
 
         private TextMeshPro _label;
         private DecorationBonusSetElement _list;
@@ -191,14 +190,17 @@ namespace ThemeBonuses
             _list.transform.localPosition = _listPos;
 
             // Cards only report a size while shown, so show the list briefly to measure it.
+            // Measure in the bonus list's own space: the panel is tilted in the 3D scene, so
+            // world "up" isn't screen "up", but the list stacks its cards along its own -Y.
             if (!_list.gameObject.activeSelf) _list.gameObject.SetActive(true);
             if (TryFirstCard(out Bounds card))
             {
-                float labelHeight = _label.GetComponent<Renderer>().bounds.size.y;
-                Vector3 p = _label.transform.position;
-                p.x = card.center.x;
-                p.y = card.max.y + labelHeight * 0.5f + card.size.y * 0.06f;
-                _label.transform.position = p;
+                Transform list = _list.transform;
+                float labelHeight = _label.textBounds.size.y
+                    * _label.transform.lossyScale.y / Mathf.Max(list.lossyScale.y, 0.0001f);
+                Vector3 local = new Vector3(card.center.x, card.max.y + labelHeight * 0.5f + card.size.y * 0.08f, card.center.z);
+                _label.transform.position = list.TransformPoint(local);
+                _label.transform.rotation = list.rotation;
                 _label.gameObject.GetComponent<Renderer>().enabled = true;
             }
             else
@@ -212,27 +214,30 @@ namespace ThemeBonuses
             {
                 _loggedBounds = true;
                 Bounds b = _label.GetComponent<Renderer>().bounds;
-                Debug.Log($"[{Mod.Name}] Hide/Show label placed (world centre {b.center}, size {b.size}, first card {(TryFirstCard(out Bounds c) ? c.ToString() : "none")}).");
+                Debug.Log($"[{Mod.Name}] Hide/Show label placed (world {_label.transform.position}, text size {_label.textBounds.size}, first card in list space {(TryFirstCard(out Bounds c) ? c.ToString() : "none")}).");
             }
         }
 
+        /// <summary>First bonus card's box in the list's local space (the game's own BoundingBox).</summary>
         private bool TryFirstCard(out Bounds bounds)
         {
             bounds = default;
             if (!(ModulesField?.GetValue(_list) is IList modules) || modules.Count == 0) return false;
             if (!(modules[0] is DecorationBonusElement first) || first == null) return false;
-            Renderer background = BackgroundField?.GetValue(first) as Renderer;
-            bounds = background != null ? background.bounds : first.GetComponentInChildren<Renderer>().bounds;
+            bounds = first.BoundingBox;
             return bounds.size.y > 0f;
         }
 
         public bool IntersectsPoint(Vector3 world_point)
         {
             if (_label == null || !isActiveAndEnabled || !_label.GetComponent<Renderer>().enabled) return false;
-            Bounds b = _label.GetComponent<Renderer>().bounds;
-            b.Expand(new Vector3(0.1f, 0.1f, 0f)); // a little easier to hit
-            world_point.z = b.center.z;            // same as the game's own buttons: ignore depth
-            return b.Contains(world_point);
+            // Like the game's own buttons (MouseElement): compare in local space, ignoring depth,
+            // because the panel is tilted in the 3D scene.
+            Vector3 p = _label.transform.InverseTransformPoint(world_point);
+            Bounds b = _label.textBounds;
+            b.Expand(new Vector3(b.size.y * 0.5f, b.size.y * 0.5f, 0f)); // a little easier to hit
+            p.z = b.center.z;
+            return b.Contains(p);
         }
 
         public void OnMouseUIDown() => PanelToggle.Toggle();
