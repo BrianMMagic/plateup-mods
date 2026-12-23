@@ -113,8 +113,8 @@ namespace ThemeBonuses
     /// </summary>
     internal class PanelButton : MonoBehaviour, IMouseUIElement
     {
-        private const string HideText = "Hide bonuses";
-        private const string ShowText = "Show bonuses";
+        private const string HideText = "Hide Bonuses";
+        private const string ShowText = "Show Bonuses";
         private const float FontScale = 0.4f;
         private static readonly FieldInfo ModulesField = AccessTools.Field(typeof(DecorationBonusSetElement), "Modules");
 
@@ -134,10 +134,14 @@ namespace ThemeBonuses
             Transform existing = parent.Find("ThemeBonuses.Button");
             if (existing != null) return existing.GetComponent<PanelButton>();
 
+            // Copy the style of a bonus card's own text when there is one: the Group Sizes text
+            // belongs to the panel above and is clipped to that panel's edges.
+            TextMeshPro cardText = FirstCardText(list);
+            if (cardText != null) template = cardText;
             TextMeshPro label = Instantiate(template, parent, false);
             label.gameObject.name = "ThemeBonuses.Button";
             label.enableAutoSizing = false;
-            label.fontSize = template.fontSize * FontScale;
+            label.fontSize = template.fontSize * (cardText != null ? 1f : FontScale); // card text is already small
             label.alignment = TextAlignmentOptions.Center;
 
             // Keep the template's on-screen size whatever the parent's scale.
@@ -147,6 +151,12 @@ namespace ThemeBonuses
                 have.y != 0 ? want.y / have.y : 1f,
                 have.z != 0 ? want.z / have.z : 1f);
             label.transform.localRotation = Quaternion.identity;
+
+            // Never clipped to a panel: switch the stencil test off on our own material copy.
+            Material mat = new Material(label.fontSharedMaterial);
+            if (mat.HasProperty("_StencilComp")) mat.SetFloat("_StencilComp", 8f); // Always
+            if (mat.HasProperty("_Stencil")) mat.SetFloat("_Stencil", 0f);
+            label.fontSharedMaterial = mat;
 
             PanelButton button = label.gameObject.AddComponent<PanelButton>();
             button._label = label;
@@ -214,8 +224,16 @@ namespace ThemeBonuses
             {
                 _loggedBounds = true;
                 Bounds b = _label.GetComponent<Renderer>().bounds;
-                Debug.Log($"[{Mod.Name}] Hide/Show label placed (world {_label.transform.position}, text size {_label.textBounds.size}, first card in list space {(TryFirstCard(out Bounds c) ? c.ToString() : "none")}).");
+                Debug.Log($"[{Mod.Name}] Hide/Show label placed (world {_label.transform.position}, renderer {b.size}, text size {_label.textBounds.size}, font {_label.fontSize}, first card in list space {(TryFirstCard(out Bounds c) ? c.ToString() : "none")}).");
             }
+        }
+
+        private static TextMeshPro FirstCardText(DecorationBonusSetElement list)
+        {
+            if (!(ModulesField?.GetValue(list) is IList modules) || modules.Count == 0) return null;
+            return modules[0] is Component first && first != null
+                ? first.GetComponentInChildren<TextMeshPro>(true)
+                : null;
         }
 
         /// <summary>First bonus card's box in the list's local space (the game's own BoundingBox).</summary>
