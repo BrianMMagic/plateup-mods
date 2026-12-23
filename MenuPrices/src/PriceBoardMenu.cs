@@ -109,9 +109,11 @@ namespace MenuPrices
             AddBackButton();
         }
 
+        private const int RowsPerPage = 6;
+
         private void AddGrid(List<PriceApplier.MenuEntry> items)
         {
-            // Measure one tile first, so the grid matches the game's tile size.
+            // Measure one tile first, so the rows match the game's tile size.
             GridMenuElement probe = New<GridMenuElement>(false);
             Bounds tileBounds = probe.BoundingBox;
             probe.Destroy();
@@ -119,11 +121,9 @@ namespace MenuPrices
             float width = Mathf.Max(ModuleList.BoundingBox.size.x, 1f);
             float tileW = Mathf.Max(tileBounds.size.x, 0.1f);
             float tileH = Mathf.Max(tileBounds.size.y, 0.1f);
-            float gap = tileW * 0.12f;
-            int cols = Mathf.Clamp(Mathf.FloorToInt((width * 1.4f + gap) / (tileW + gap)), 3, 6);
-            int perPage = cols * Rows;
+            float gap = tileH * 0.15f;
 
-            int pageCount = (items.Count + perPage - 1) / perPage;
+            int pageCount = (items.Count + RowsPerPage - 1) / RowsPerPage;
             _page = Mathf.Clamp(_page, 0, pageCount - 1);
             if (pageCount > 1)
             {
@@ -142,34 +142,31 @@ namespace MenuPrices
                 New<SpacerElement>(true);
             }
 
-            List<PriceApplier.MenuEntry> pageItems = items.Skip(_page * perPage).Take(perPage).ToList();
-            float labelH = tileH * 0.45f;
-            float top = ModuleList.BoundingBox.min.y - gap - tileH / 2f;
-            Debug.Log($"[MenuPrices] Board grid: tile {tileW:0.00}x{tileH:0.00}, menu width {width:0.00}, {cols} columns, {pageItems.Count} on page.");
-
-            for (int i = 0; i < pageItems.Count; i++)
+            // One row per item: picture on the left, a name + price button beside it.
+            // Clicking either one picks the item for the price selector above.
+            float rowLeft = -width / 2f;
+            float y = ModuleList.BoundingBox.min.y - gap - tileH / 2f;
+            foreach (PriceApplier.MenuEntry entry in items.Skip(_page * RowsPerPage).Take(RowsPerPage))
             {
-                PriceApplier.MenuEntry entry = pageItems[i];
                 int id = entry.Item.ID;
-                int row = i / cols;
-                int col = i % cols;
-                int inRow = Mathf.Min(cols, pageItems.Count - row * cols);
-                float x = (col - (inRow - 1) / 2f) * (tileW + gap);
-                float y = top - row * (tileH + labelH + gap);
 
                 GridMenuElement tile = New<GridMenuElement>(true);
-                Place(tile, new Vector2(x, y));
+                Place(tile, new Vector2(rowLeft + tileW / 2f, y));
                 Texture2D picture = Picture(entry);
                 if (picture != null) tile.Set(picture);
                 tile.OnActivate += () => Select(id);
 
-                LabelElement label = New<LabelElement>(true);
-                label.SetSize(tileW + gap * 0.8f, labelH);
-                string name = Name(entry);
-                string priceText = $"{Effective(entry, Config.GetItemPrice(id))} coins";
-                label.SetLabel(id == _selectedId ? $"> {name} <\n{priceText}" : $"{name}\n{priceText}");
-                Place(label, new Vector2(x, y - tileH / 2f - labelH / 2f));
+                string text = $"{Name(entry)}: {Effective(entry, Config.GetItemPrice(id))} coins";
+                if (id == _selectedId) text = $"> {text} <";
+                ButtonElement button = AddButton(text, _ => Select(id), 0, 0.7f, 0f);
+                Bounds bb = button.BoundingBox;
+                float buttonLeft = rowLeft + tileW + gap * 2f;
+                float buttonX = buttonLeft + bb.size.x / 2f;
+                Place(button, new Vector2(buttonX, y));
+
+                y -= tileH + gap;
             }
+            Debug.Log($"[MenuPrices] Board rows: tile {tileW:0.00}x{tileH:0.00}, menu width {width:0.00}.");
         }
 
         /// <summary>Move a module the list already placed, and keep the list's own record in step.</summary>
