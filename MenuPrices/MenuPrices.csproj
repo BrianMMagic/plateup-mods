@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>MenuPrices</AssemblyName>
+    <RootNamespace>MenuPrices</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>none</DebugType>
+
+    <GameDir>C:\Program Files (x86)\Steam\steamapps\common\PlateUp\PlateUp</GameDir>
+    <ManagedDir>$(GameDir)\PlateUp_Data\Managed</ManagedDir>
+    <ModOutDir>$(GameDir)\Mods\MenuPrices</ModOutDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(ManagedDir)\Controllers.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Kitchen.Common.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Kitchen.GameData.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\KitchenMode.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\KitchenMods.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Unity.Entities.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Unity.Collections.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Sirenix.Serialization.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\netstandard.dll" Private="false" />
+    <!-- Optional: in-game menu. Built locally from PreferenceSystem-src (see that folder). -->
+    <Reference Include="$(GameDir)\Mods\PreferenceSystem\content\PreferenceSystem-Workshop.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CopyToMods" AfterTargets="Build">
+    <MakeDir Directories="$(ModOutDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModOutDir)" />
+    <Message Importance="high" Text="Copied $(TargetFileName) to $(ModOutDir)" />
+  </Target>
+
+</Project>

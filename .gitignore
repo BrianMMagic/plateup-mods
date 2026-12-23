@@ -1,0 +1,15 @@
+# Build output
+bin/
+obj/
+*.user
+.vs/
+
+# Not ours to publish:
+#  - PreferenceSystem source has no license (built locally for personal use only)
+#  - Restart Day lives in its author's own repo (github.com/Zambie223/PlateUp-RestartDay)
+PreferenceSystem-src/
+RestartDay-src/
+
+# Local packaging output
+Share/
+dist/
